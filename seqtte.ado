@@ -519,25 +519,30 @@ program seqtte, eclass
             cap {
                 bsample `n_clust', cluster(`id') idcluster(`bs_newid')
 
+                // Only the coefficients are used from the replicate fits, so
+                // skip the cluster-robust variance. Weighted PP uses iweights:
+                // they give the same coefficients as pweights, but pweights
+                // force a robust variance calculation.
+
                 if "`estimator'" == "itt" {
                     qui logistic `event' `treatment' ///
                         c.`fu_time'##c.`fu_time' ///
                         c.`trial'##c.`trial' ///
-                        `covariates', cluster(`bs_newid')
+                        `covariates'
                 }
                 else if `weighted_pp' {
                     qui logistic `event' `treatment' ///
                         c.`fu_time'##c.`fu_time' ///
                         c.`trial'##c.`trial' ///
                         `covariates' ///
-                        if `censored' == 0 [pweight = `wt_cum'], cluster(`bs_newid')
+                        if `censored' == 0 [iweight = `wt_cum']
                 }
                 else {
                     qui logistic `event' `treatment' ///
                         c.`fu_time'##c.`fu_time' ///
                         c.`trial'##c.`trial' ///
                         `covariates' ///
-                        if `censored' == 0, cluster(`bs_newid')
+                        if `censored' == 0
                 }
 
                 matrix `bs_b'[`b', 1] = _b[`treatment']
@@ -549,21 +554,21 @@ program seqtte, eclass
                         qui logistic `event' `treatment' ///
                             c.`fu_time'##c.`fu_time' ///
                             c.`trial'##c.`trial' ///
-                            `covariates' c.`fu_time'#c.`treatment', cluster(`bs_newid')
+                            `covariates' c.`fu_time'#c.`treatment'
                     }
                     else if `weighted_pp' {
                         qui logistic `event' `treatment' ///
                             c.`fu_time'##c.`fu_time' ///
                             c.`trial'##c.`trial' ///
                             `covariates' c.`fu_time'#c.`treatment' ///
-                            if `censored' == 0 [pweight = `wt_cum'], cluster(`bs_newid')
+                            if `censored' == 0 [iweight = `wt_cum']
                     }
                     else {
                         qui logistic `event' `treatment' ///
                             c.`fu_time'##c.`fu_time' ///
                             c.`trial'##c.`trial' ///
                             `covariates' c.`fu_time'#c.`treatment' ///
-                            if `censored' == 0, cluster(`bs_newid')
+                            if `censored' == 0
                     }
                     // Full-grid counterfactual CIF (mirrors the main g-computation):
                     // one baseline row per (bs_newid, trial), projected over the
