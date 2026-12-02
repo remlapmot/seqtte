@@ -457,6 +457,65 @@ program seqtte, eclass
         di as txt _n "Cumulative-incidence follow-up capped at " `_max_fu'
     }
 
+    // ----- Slim the analysis dataset -----
+    // Keep only the variables used by the outcome models and the plot
+    // g-computation (the per-period censoring and weight snapshots alone add 4
+    // variables per period), and drop censored rows, which every PP fit
+    // excludes. This speeds up the fits and the bootstrap, which reloads and
+    // resamples the data in each replicate. keep preserves the sort order, so
+    // bsample draws the same clusters.
+    local _keep `id' `event' `treatment' `fu_time' `trial' `cov_base'
+    if "`estimator'" == "pp" {
+        qui keep if `censored' == 0
+        local _keep `_keep' `censored'
+    }
+    if `weighted_pp' local _keep `_keep' `wt_cum'
+    local _keep : list uniq _keep
+    keep `_keep'
+
+    // ----- Outcome model specification -----
+    // The plot model adds a treatment x follow-up product term. The reported
+    // fits use pweights with cluster-robust SEs; the bootstrap replicates only
+    // need coefficients, so they use iweights (same coefficients, but pweights
+    // force a robust variance calculation) and no cluster().
+    local _rhs `treatment' c.`fu_time'##c.`fu_time' c.`trial'##c.`trial' `covariates'
+    local _rhs_plot `_rhs' c.`fu_time'#c.`treatment'
+    local _if
+    if "`estimator'" == "pp" local _if if `censored' == 0
+    local _pw
+    local _iw
+    if `weighted_pp' {
+        local _pw [pweight = `wt_cum']
+        local _iw [iweight = `wt_cum']
+    }
+
+    // ----- Pooled logistic regression -----
+    di as txt _n "Fitting " upper("`estimator'") " model..."
+
+    // Fit with logit (quietly) and display the exponentiated estimates labelled
+    // as hazard ratios. The pooled logistic regression approximates a discrete-
+    // time hazard model, so exp(coef) is reported as a hazard ratio to match the
+    // R and Python implementations of this method.
+    // Fitted before the bootstrap so that its coefficients can be used as
+    // starting values for the replicate fits, which then need fewer iterations.
+    // The fit is stored and restored for reporting after the bootstrap.
+    tempname _est_ph _b0
+    qui logit `event' `_rhs' `_if' `_pw', cluster(`id')
+    matrix `_b0' = e(b)
+    qui estimates store `_est_ph'
+
+    // Plot model: refit with a treatment x follow-up interaction so the
+    // cumulative-incidence curves let the treatment effect vary over follow-up
+    // (matching R SEQTaRget / Python pySEQTarget, which add haart_bas*followup
+    // for the survival curves). The reported hazard ratio keeps the
+    // proportional-hazards (no-interaction) model fitted above.
+    if "`plot'" != "" {
+        tempname _est_int _b0_int
+        qui logit `event' `_rhs_plot' `_if' `_pw', cluster(`id')
+        matrix `_b0_int' = e(b)
+        qui estimates store `_est_int'
+    }
+
     // ----- Bootstrap -----
     if `do_bs' {
 
@@ -464,21 +523,6 @@ program seqtte, eclass
             set seed `seed'
             local seed_set 1
         }
-
-        // Slim the dataset before bootstrapping: each replicate reloads and
-        // resamples it, so drop everything the outcome model, the plot
-        // g-computation and the main fit below do not use (the per-period
-        // censoring and weight snapshots alone add 4 variables per period).
-        // Censored rows are excluded from every PP fit, so drop them too.
-        // keep preserves the sort order, so bsample draws the same clusters.
-        local _bs_keep `id' `event' `treatment' `fu_time' `trial' `cov_base'
-        if "`estimator'" == "pp" {
-            qui keep if `censored' == 0
-            local _bs_keep `_bs_keep' `censored'
-        }
-        if `weighted_pp' local _bs_keep `_bs_keep' `wt_cum'
-        local _bs_keep : list uniq _bs_keep
-        keep `_bs_keep'
 
         // Resample as many clusters as remain in the analysis sample.
         // selectionrandom (and expansion) can drop whole ids, so the original
@@ -519,57 +563,16 @@ program seqtte, eclass
             cap {
                 bsample `n_clust', cluster(`id') idcluster(`bs_newid')
 
-                // Only the coefficients are used from the replicate fits, so
-                // skip the cluster-robust variance. Weighted PP uses iweights:
-                // they give the same coefficients as pweights, but pweights
-                // force a robust variance calculation.
-
-                if "`estimator'" == "itt" {
-                    qui logistic `event' `treatment' ///
-                        c.`fu_time'##c.`fu_time' ///
-                        c.`trial'##c.`trial' ///
-                        `covariates'
-                }
-                else if `weighted_pp' {
-                    qui logistic `event' `treatment' ///
-                        c.`fu_time'##c.`fu_time' ///
-                        c.`trial'##c.`trial' ///
-                        `covariates' ///
-                        if `censored' == 0 [iweight = `wt_cum']
-                }
-                else {
-                    qui logistic `event' `treatment' ///
-                        c.`fu_time'##c.`fu_time' ///
-                        c.`trial'##c.`trial' ///
-                        `covariates' ///
-                        if `censored' == 0
-                }
+                // Start from the full-sample coefficients; skip ignores any
+                // factor level absent from this replicate.
+                qui logit `event' `_rhs' `_if' `_iw', from(`_b0', skip)
 
                 matrix `bs_b'[`b', 1] = _b[`treatment']
                 local bs_ok = `bs_ok' + 1
                 if "`plot'" != "" {
                     // Refit with the treatment x follow-up interaction for the CIF
                     // bands; the bootstrap HR (bs_b) above uses the PH model.
-                    if "`estimator'" == "itt" {
-                        qui logistic `event' `treatment' ///
-                            c.`fu_time'##c.`fu_time' ///
-                            c.`trial'##c.`trial' ///
-                            `covariates' c.`fu_time'#c.`treatment'
-                    }
-                    else if `weighted_pp' {
-                        qui logistic `event' `treatment' ///
-                            c.`fu_time'##c.`fu_time' ///
-                            c.`trial'##c.`trial' ///
-                            `covariates' c.`fu_time'#c.`treatment' ///
-                            if `censored' == 0 [iweight = `wt_cum']
-                    }
-                    else {
-                        qui logistic `event' `treatment' ///
-                            c.`fu_time'##c.`fu_time' ///
-                            c.`trial'##c.`trial' ///
-                            `covariates' c.`fu_time'#c.`treatment' ///
-                            if `censored' == 0
-                    }
+                    qui logit `event' `_rhs_plot' `_if' `_iw', from(`_b0_int', skip)
                     // Full-grid counterfactual CIF (mirrors the main g-computation):
                     // one baseline row per (bs_newid, trial), projected over the
                     // follow-up grid, with treatment set to each arm level.
@@ -617,7 +620,7 @@ program seqtte, eclass
             }
         }
 
-        // Reload processed data so the main regression has the correct dataset
+        // Reload the processed data for the g-computation below
         qui use `bsdata', clear
 
         // Bootstrap SE and percentile CI (95%) from log-HR distribution
@@ -632,34 +635,8 @@ program seqtte, eclass
         drop _seqtte_bs_1
     }
 
-    // ----- Pooled logistic regression -----
-    di as txt _n "Fitting " upper("`estimator'") " model..."
-
-    // Fit with logit (quietly) and display the exponentiated estimates labelled
-    // as hazard ratios. The pooled logistic regression approximates a discrete-
-    // time hazard model, so exp(coef) is reported as a hazard ratio to match the
-    // R and Python implementations of this method.
-    if "`estimator'" == "itt" {
-        qui logit `event' `treatment' ///
-            c.`fu_time'##c.`fu_time' ///
-            c.`trial'##c.`trial' ///
-            `covariates', cluster(`id')
-    }
-    else if `weighted_pp' {
-        qui logit `event' `treatment' ///
-            c.`fu_time'##c.`fu_time' ///
-            c.`trial'##c.`trial' ///
-            `covariates' ///
-            if `censored' == 0 [pweight = `wt_cum'], cluster(`id')
-    }
-    else {
-        qui logit `event' `treatment' ///
-            c.`fu_time'##c.`fu_time' ///
-            c.`trial'##c.`trial' ///
-            `covariates' ///
-            if `censored' == 0, cluster(`id')
-    }
-
+    // Report the proportional-hazards model fitted above
+    qui estimates restore `_est_ph'
     _coef_table_header
     ereturn display, eform("Haz. ratio")
 
@@ -675,6 +652,7 @@ program seqtte, eclass
         di as txt "Estimated HR: " %7.4f `bs_hr' ///
             " with bootstrap 95% CI [" "`bs_ci_ll'" ", " %7.4f `bs_hr_ul' "]"
     }
+    if "`plot'" == "" qui estimates drop `_est_ph'
 
     // ----- Cumulative incidence by g-computation -----
     // G-formula: for each person-trial compute the individual-level cumulative
@@ -688,34 +666,8 @@ program seqtte, eclass
     // avoid unstable estimates in the sparse tail.
     if "`plot'" != "" {
         tempvar _pred _logsurv _surv
-        // Refit the outcome model with a treatment x follow-up interaction so the
-        // cumulative-incidence curves let the treatment effect vary over follow-up
-        // (matching R SEQTaRget / Python pySEQTarget, which add haart_bas*followup
-        // for the survival curves). The reported hazard ratio keeps the
-        // proportional-hazards (no-interaction) model fitted above, so we store it
-        // and restore it after the g-computation.
-        tempname _est_ph
-        qui estimates store `_est_ph'
-        if "`estimator'" == "itt" {
-            qui logit `event' `treatment' ///
-                c.`fu_time'##c.`fu_time' ///
-                c.`trial'##c.`trial' ///
-                `covariates' c.`fu_time'#c.`treatment', cluster(`id')
-        }
-        else if `weighted_pp' {
-            qui logit `event' `treatment' ///
-                c.`fu_time'##c.`fu_time' ///
-                c.`trial'##c.`trial' ///
-                `covariates' c.`fu_time'#c.`treatment' ///
-                if `censored' == 0 [pweight = `wt_cum'], cluster(`id')
-        }
-        else {
-            qui logit `event' `treatment' ///
-                c.`fu_time'##c.`fu_time' ///
-                c.`trial'##c.`trial' ///
-                `covariates' c.`fu_time'#c.`treatment' ///
-                if `censored' == 0, cluster(`id')
-        }
+        // Predict from the interaction (plot) model fitted above
+        qui estimates restore `_est_int'
         // Counterfactual g-computation, standardised to the baseline covariate
         // distribution of ALL person-trials. Keeping the observed treated /
         // control subsets ("keep if treatment==1/0") standardises each arm to a
@@ -822,7 +774,7 @@ program seqtte, eclass
         // Restore the proportional-hazards model so the posted e(b)/e(V) and the
         // reported hazard ratio are unaffected by the interacted plot model.
         qui estimates restore `_est_ph'
-        qui estimates drop `_est_ph'
+        qui estimates drop `_est_ph' `_est_int'
     }
 
     restore
