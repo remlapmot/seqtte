@@ -2,7 +2,7 @@
       name:  master
        log:  /Users/eptmp/Documents/GitHub/seqtte/cscripts/master.log
   log type:  text
- opened on:   2 Dec 2026, 12:45:57
+ opened on:   2 Dec 2026, 12:55:41
 
 . 
 . cscript master
@@ -31,7 +31,7 @@
       name:  seqtte
        log:  /Users/eptmp/Documents/GitHub/seqtte/cscripts/seqtte.log
   log type:  text
- opened on:   2 Dec 2026, 12:45:57
+ opened on:   2 Dec 2026, 12:55:41
 
 . cscript seqtte adofile seqtte
 -------------------------------------------------------------------BEGIN seqtte
@@ -787,9 +787,9 @@ Follow-up by treatment arm (arm 0 / arm 1):
   Intervals (nonunique):         4,577 /        1,289
   Individuals (unique):            158 /          177
 
-Running 50 bootstrap replicates...
-
 Fitting ITT model...
+
+Running 50 bootstrap replicates...
 
 Logistic regression                                     Number of obs =  5,866
                                                         Wald chi2(5)  =   6.73
@@ -860,9 +860,9 @@ Follow-up by treatment arm (arm 0 / arm 1):
   Intervals (nonunique):         4,577 /        1,289
   Individuals (unique):            158 /          177
 
-Running 50 bootstrap replicates...
-
 Fitting ITT model...
+
+Running 50 bootstrap replicates...
 
 Logistic regression                                     Number of obs =  5,866
                                                         Wald chi2(5)  =   6.73
@@ -920,9 +920,9 @@ Follow-up by treatment arm (arm 0 / arm 1):
   Intervals (nonunique):         2,318 /          477
   Individuals (unique):            158 /          177
 
-Running 30 bootstrap replicates...
-
 Fitting PP model...
+
+Running 30 bootstrap replicates...
 
 Logistic regression                                     Number of obs =  2,795
                                                         Wald chi2(6)  =   9.82
@@ -982,9 +982,9 @@ Follow-up by treatment arm (arm 0 / arm 1):
   Intervals (nonunique):         2,205 /        1,289
   Individuals (unique):            132 /          177
 
-Running 30 bootstrap replicates...
-
 Fitting ITT model...
+
+Running 30 bootstrap replicates...
 
 Logistic regression                                     Number of obs =  3,494
                                                         Wald chi2(5)  =   5.54
@@ -1095,9 +1095,9 @@ Follow-up by treatment arm (arm 0 / arm 1):
   Intervals (nonunique):         1,460 /          685
   Individuals (unique):            195 /          136
 
-Running 30 bootstrap replicates...
-
 Fitting ITT model...
+
+Running 30 bootstrap replicates...
 
 Logistic regression                                     Number of obs =  2,145
                                                         Wald chi2(5)  =   6.84
@@ -1280,9 +1280,9 @@ Follow-up by treatment arm (arm 0 / arm 1):
   Intervals (nonunique):         2,318 /          477
   Individuals (unique):            158 /          177
 
-Running 30 bootstrap replicates...
-
 Fitting PP model...
+
+Running 30 bootstrap replicates...
 
 Logistic regression                                     Number of obs =  2,795
                                                         Wald chi2(6)  =   8.45
@@ -1732,9 +1732,9 @@ Follow-up by treatment arm (arm 0 / arm 1):
 
 Cumulative-incidence follow-up capped at 9
 
-Running 20 bootstrap replicates...
-
 Fitting ITT model...
+
+Running 20 bootstrap replicates...
 
 Logistic regression                                     Number of obs =  5,866
                                                         Wald chi2(5)  =   6.73
@@ -1887,7 +1887,7 @@ seqtte_cif stored in memory
 
         name:  seqtte_cif
       format:  live
-     created:  2 Dec 2026 12:46:04
+     created:  2 Dec 2026 12:55:47
       scheme:  s2color8
         size:  4 x 5.5
     dta file:  (none)
@@ -2035,7 +2035,7 @@ end of do-file
       name:  seqtte
        log:  /Users/eptmp/Documents/GitHub/seqtte/cscripts/seqtte.log
   log type:  text
- closed on:   2 Dec 2026, 12:46:04
+ closed on:   2 Dec 2026, 12:55:48
 -------------------------------------------------------------------------------
 
 . 
@@ -2043,5 +2043,5 @@ end of do-file
       name:  master
        log:  /Users/eptmp/Documents/GitHub/seqtte/cscripts/master.log
   log type:  text
- closed on:   2 Dec 2026, 12:46:04
+ closed on:   2 Dec 2026, 12:55:48
 -------------------------------------------------------------------------------
