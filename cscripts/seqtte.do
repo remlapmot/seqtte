@@ -482,6 +482,25 @@ confirm variable weight
 assert weight >= 0 if !missing(weight)
 restore
 
+* stabilised weights with identical numerator and denominator models are all 1
+preserve
+seqtte outcome, id(id) time(time) treatment(treatment) covariates(age_grp) ///
+    estimator(pp) wdenominator(age_grp) wnumerator(age_grp) expandonly
+assert abs(weight - 1) < 1e-10
+restore
+
+* stabilised weights are not floored at 1: with a numerator model that differs
+* from the denominator model, some per-period weights fall below 1. Trial-entry
+* rows always have a weight of 1.
+preserve
+gen byte half = mod(floor(id / 3), 2)
+seqtte outcome, id(id) time(time) treatment(treatment) covariates(age_grp) ///
+    estimator(pp) wdenominator(age_grp half) wnumerator(age_grp) expandonly
+count if weight < 1 & censored == 0
+assert r(N) > 0
+assert weight == 1 if followup == 0
+restore
+
 * expandonly is incompatible with bootstrap() and plot
 rcof `"seqtte outcome, id(id) time(time) treatment(treatment) expandonly bootstrap(10)"' == 198
 rcof `"seqtte outcome, id(id) time(time) treatment(treatment) expandonly plot"' == 198

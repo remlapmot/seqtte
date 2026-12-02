@@ -215,11 +215,10 @@ program seqtte, eclass
             }
             qui replace `ipw' = 1 if `id' != `id'[_n-1]
 
-            // Per-period weight factor. max(1, .) reproduces the previous
-            // per-period snapshots, which took the maximum of the period's
-            // weight and 1 (so missing weights became 1).
+            // Per-period weight factor (1 where the weight is missing). It is
+            // not floored at 1: stabilised weights are often below 1.
             tempvar _wfac
-            qui gen double `_wfac' = max(1, `ipw')
+            qui gen double `_wfac' = cond(missing(`ipw'), 1, `ipw')
 
             di as txt "Weight models fitted"
         }
