@@ -465,6 +465,21 @@ program seqtte, eclass
             local seed_set 1
         }
 
+        // Slim the dataset before bootstrapping: each replicate reloads and
+        // resamples it, so drop everything the outcome model, the plot
+        // g-computation and the main fit below do not use (the per-period
+        // censoring and weight snapshots alone add 4 variables per period).
+        // Censored rows are excluded from every PP fit, so drop them too.
+        // keep preserves the sort order, so bsample draws the same clusters.
+        local _bs_keep `id' `event' `treatment' `fu_time' `trial' `cov_base'
+        if "`estimator'" == "pp" {
+            qui keep if `censored' == 0
+            local _bs_keep `_bs_keep' `censored'
+        }
+        if `weighted_pp' local _bs_keep `_bs_keep' `wt_cum'
+        local _bs_keep : list uniq _bs_keep
+        keep `_bs_keep'
+
         // Resample as many clusters as remain in the analysis sample.
         // selectionrandom (and expansion) can drop whole ids, so the original
         // individual count may exceed the clusters present here; bsample errors
