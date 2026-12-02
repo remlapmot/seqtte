@@ -2,7 +2,7 @@
       name:  seqtte
        log:  /Users/eptmp/Documents/GitHub/seqtte/cscripts/seqtte.log
   log type:  text
- opened on:  26 Nov 2026, 10:18:15
+ opened on:   2 Dec 2026, 12:31:18
 
 . cscript seqtte adofile seqtte
 -------------------------------------------------------------------BEGIN seqtte
@@ -1803,6 +1803,77 @@ Cumulative incidence by g-computation over follow-up 0-9
 . assert colsof(e(cif)) == 3
 
 . 
+. * nodraw creates the graph in memory without displaying it
+. cap graph drop seqtte_cif
+
+. seqtte outcome, id(id) time(time) treatment(treatment) plot nodraw
+
+Original dataset:        1,930 observations, 7 variables
+Eligible observations:          818 (200 individuals)
+
+Expanding data...
+Expanded dataset:        5,866 observations (person-trial periods)
+
+Follow-up by treatment arm (arm 0 / arm 1):
+  Intervals (nonunique):         4,577 /        1,289
+  Individuals (unique):            158 /          177
+
+Cumulative-incidence follow-up capped at 9
+
+Fitting ITT model...
+
+Logistic regression                                     Number of obs =  5,866
+                                                        Wald chi2(5)  =   6.73
+                                                        Prob > chi2   = 0.2412
+Log pseudolikelihood = -1073.8885                       Pseudo R2     = 0.0025
+                                   (Std. err. adjusted for 200 clusters in id)
+------------------------------------------------------------------------------
+             |               Robust
+       event | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+event        |
+   treatment |   .8519499   .1211415    -1.13   0.260     .6447316    1.125769
+    followup |   .9672518   .0863713    -0.37   0.709     .8119533    1.152254
+             |
+  c.followup#|
+  c.followup |   1.002209   .0095857     0.23   0.818     .9835961    1.021173
+             |
+       trial |   .8852631   .0704297    -1.53   0.126     .7574475    1.034647
+             |
+     c.trial#|
+     c.trial |   1.022453   .0129066     1.76   0.079     .9974667    1.048065
+             |
+       _cons |   .0556938   .0130565   -12.32   0.000     .0351769    .0881773
+------------------------------------------------------------------------------
+Note: _cons estimates baseline hazard.
+
+Cumulative incidence by g-computation over follow-up 0-9
+
+. assert colsof(e(cif)) == 3
+
+. graph describe seqtte_cif
+
+seqtte_cif stored in memory
+---------------------------
+
+        name:  seqtte_cif
+      format:  live
+     created:  2 Dec 2026 12:31:26
+      scheme:  s2color8
+        size:  4 x 5.5
+    dta file:  (none)
+     command:  twoway (line cif0 fu_time, pstyle(p1) lpattern(solid)
+               lwidth(medthick)) (line cif1 fu_time, pstyle(p2) lpattern(dash)
+               lwidth(medthick)), ytitle("Cumulative incidence")
+               xtitle("Follow-up time") title("Cumulative incidence by
+               treatment arm") legend(label(1 "Arm 0 (control)") label(2 "Arm 1
+               (treated)")) name(seqtte_cif, replace) nodraw
+
+. 
+. * nodraw requires plot
+. rcof `"seqtte outcome, id(id) time(time) treatment(treatment) nodraw"' == 198
+
+. 
 . * ------------------------------------------------------------
 . * Test 28: expandonly — returns the expanded dataset, skips analysis
 . * ------------------------------------------------------------
@@ -1935,5 +2006,5 @@ end of do-file
       name:  seqtte
        log:  /Users/eptmp/Documents/GitHub/seqtte/cscripts/seqtte.log
   log type:  text
- closed on:  26 Nov 2026, 10:18:23
+ closed on:   2 Dec 2026, 12:31:26
 -------------------------------------------------------------------------------
