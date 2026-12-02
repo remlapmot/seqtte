@@ -132,26 +132,13 @@ program seqtte, eclass
     tempvar trial
     qui gen long `trial' = `time'
 
-    // ----- PP: censoring snapshots and weight models (before expand) -----
+    // ----- PP: treatment switches and weight models (before expand) -----
     if "`estimator'" == "pp" {
 
-        qui sum `time'
-        local t_min = r(min)
-        local t_max = r(max)
-        local loop_start = `t_min' + 1
-
-        // Per-calendar-period censoring snapshots (all PP variants)
-        forvalues i = `loop_start'/`t_max' {
-            tempvar _c`i'
-            qui gen byte `_c`i'' = 0
-            qui replace `_c`i'' = 1 ///
-                if `trial' == `i' & `treatment' != `treatment'[_n-1] ///
-                & `id' == `id'[_n-1]
-        }
-        forvalues i = `loop_start'/`t_max' {
-            tempvar _ca`i'
-            qui by `id': egen byte `_ca`i'' = max(`_c`i'')
-        }
+        // Treatment switch at this period (all PP variants); a person's
+        // trials that are still running at this period are censored here
+        tempvar _switch
+        qui by `id': gen byte `_switch' = _n > 1 & `treatment' != `treatment'[_n-1]
 
         // Weight models and weight snapshots (weighted PP only)
         if `weighted_pp' {
@@ -228,19 +215,27 @@ program seqtte, eclass
             }
             qui replace `ipw' = 1 if `id' != `id'[_n-1]
 
-            // Per-calendar-period weight snapshots
-            forvalues i = `loop_start'/`t_max' {
-                tempvar _w`i'
-                qui gen double `_w`i'' = 1
-                qui replace `_w`i'' = `ipw' if `trial' == `i'
-            }
-            forvalues i = `loop_start'/`t_max' {
-                tempvar _wa`i'
-                qui by `id': egen double `_wa`i'' = max(`_w`i'')
-            }
+            // Per-period weight factor. max(1, .) reproduces the previous
+            // per-period snapshots, which took the maximum of the period's
+            // weight and 1 (so missing weights became 1).
+            tempvar _wfac
+            qui gen double `_wfac' = max(1, `ipw')
 
             di as txt "Weight models fitted"
         }
+    }
+
+    // Copy each person's per-period switch indicator (and weight factor) to a
+    // lookup frame keyed on (id, time). After expanding, every person-trial
+    // row picks up the values for its calendar period with one frlink,
+    // instead of a separate snapshot variable and pass per period.
+    if "`estimator'" == "pp" {
+        tempname _lkframe
+        local _lkvars `id' `time' `_switch'
+        if `weighted_pp' local _lkvars `_lkvars' `_wfac'
+        frame put `_lkvars', into(`_lkframe')
+        drop `_switch'
+        if `weighted_pp' drop `_wfac'
     }
 
     // ----- Expand each row to cover remaining follow-up -----
@@ -264,13 +259,15 @@ program seqtte, eclass
 
     // ----- PP: fill censoring and cumulative weights into expanded data -----
     if "`estimator'" == "pp" {
-        tempvar censored
-        qui gen byte `censored' = 0
-
-        forvalues i = `loop_start'/`t_max' {
-            local cond "`i' == `time_in_trial' + `trial' - 1 & `time_in_trial' > 1"
-            qui replace `censored' = `_ca`i'' if `cond'
-        }
+        // Look up each row's calendar period (trial entry + follow-up) in the
+        // lookup frame. Periods with no record for that person do not match
+        // and get no censoring and a weight factor of 1, as do trial-entry rows.
+        tempvar _period _lklink _lksw censored
+        qui gen long `_period' = `trial' + `time_in_trial' - 1
+        qui frlink m:1 `id' `_period', frame(`_lkframe' `id' `time') ///
+            generate(`_lklink')
+        qui frget `_lksw' = `_switch', from(`_lklink')
+        qui gen byte `censored' = cond(`time_in_trial' > 1 & `_lksw' == 1, 1, 0)
 
         // Propagate censoring forward within each (id, trial)
         sort `id' `trial' `time_in_trial'
@@ -281,12 +278,9 @@ program seqtte, eclass
 
         if `weighted_pp' {
             // Cumulative product of weights within (id, trial)
-            tempvar wt wt_cum
-            qui gen double `wt' = 1
-            forvalues i = `loop_start'/`t_max' {
-                local cond "`i' == `time_in_trial' + `trial' - 1 & `time_in_trial' > 1"
-                qui replace `wt' = `_wa`i'' if `cond'
-            }
+            tempvar wt wt_cum _lkwf
+            qui frget `_lkwf' = `_wfac', from(`_lklink')
+            qui gen double `wt' = cond(`time_in_trial' > 1 & !missing(`_lkwf'), `_lkwf', 1)
             qui gen double `wt_cum' = `wt'
             qui by `id' `trial': ///
                 replace `wt_cum' = `wt_cum' * `wt_cum'[_n-1] if _n > 1
@@ -295,6 +289,9 @@ program seqtte, eclass
             qui replace `wt_cum' = `truncation' ///
                 if `wt_cum' > `truncation' & !missing(`wt_cum')
         }
+
+        drop `_lklink'
+        frame drop `_lkframe'
 
         qui count if `censored' == 0
         local n_pp = r(N)
