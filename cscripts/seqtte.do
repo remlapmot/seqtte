@@ -424,6 +424,15 @@ forvalues i = 1/`nr' {
 seqtte outcome, id(id) time(time) treatment(treatment) plot
 assert colsof(e(cif)) == 3
 
+* nodraw creates the graph in memory without displaying it
+cap graph drop seqtte_cif
+seqtte outcome, id(id) time(time) treatment(treatment) plot nodraw
+assert colsof(e(cif)) == 3
+graph describe seqtte_cif
+
+* nodraw requires plot
+rcof `"seqtte outcome, id(id) time(time) treatment(treatment) nodraw"' == 198
+
 * ------------------------------------------------------------
 * Test 28: expandonly — returns the expanded dataset, skips analysis
 * ------------------------------------------------------------

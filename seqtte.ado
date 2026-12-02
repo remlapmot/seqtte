@@ -16,6 +16,7 @@ program seqtte, eclass
          SEEd(integer -1) ///
          BOOTstrap(integer 0) ///
          PLOT ///
+         NODRaw ///
          SURVivalmax(integer -1) ///
          expandonly]
 
@@ -45,6 +46,12 @@ program seqtte, eclass
         exit 198
     }
     local do_bs = (`bootstrap' > 0)
+
+    // nodraw only affects the cumulative incidence plot
+    if "`nodraw'" != "" & "`plot'" == "" {
+        di as err "nodraw requires plot"
+        exit 198
+    }
 
     // Validate survivalmax option (plot follow-up cap; -1 = adaptive default)
     if `survivalmax' != -1 & `survivalmax' < 1 {
@@ -851,7 +858,7 @@ program seqtte, eclass
                 xtitle("Follow-up time") ///
                 title("Cumulative incidence by treatment arm") ///
                 legend(order(3 "Arm 0 (control)" 4 "Arm 1 (treated)")) ///
-                name(seqtte_cif, replace)
+                name(seqtte_cif, replace) `nodraw'
         }
         else {
             twoway ///
@@ -861,7 +868,7 @@ program seqtte, eclass
                 xtitle("Follow-up time") ///
                 title("Cumulative incidence by treatment arm") ///
                 legend(label(1 "Arm 0 (control)") label(2 "Arm 1 (treated)")) ///
-                name(seqtte_cif, replace)
+                name(seqtte_cif, replace) `nodraw'
         }
         restore
     }

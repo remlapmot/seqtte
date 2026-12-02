@@ -42,6 +42,7 @@
 {synopt:{opt bootstrap(#)}}number of bootstrap replicates for the standard error and 95% percentile CI; default 0{p_end}
 {synopt:{opt seed(#)}}random-number seed; default {cmd:-1} (seed not set){p_end}
 {synopt:{opt plot}}plot cumulative incidence curves for each treatment arm{p_end}
+{synopt:{opt nodraw}}create the cumulative incidence plot without displaying it; requires {cmd:plot}{p_end}
 {synopt:{opt survivalmax(#)}}cap the follow-up shown in the cumulative incidence curves; default is adaptive{p_end}
 {synopt:{opt expandonly}}return the expanded sequential-trial dataset and skip the analysis{p_end}
 {synoptline}
@@ -200,6 +201,11 @@ When {cmd:bootstrap()} is also specified, pointwise 95% percentile confidence
 bands are added to the curves and to {cmd:e(cif)}.
 Line and band colours follow the current graph {help scheme}.
 Cannot be combined with {cmd:expandonly}.
+
+{phang}
+{opt nodraw} creates the cumulative incidence graph (with {cmd:plot}) in
+memory, named {cmd:seqtte_cif}, without displaying it.
+Display it later with {cmd:graph display seqtte_cif}.
 
 {phang}
 {opt survivalmax(#)} caps the follow-up time shown in the cumulative incidence
