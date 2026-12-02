@@ -2,7 +2,7 @@
       name:  seqtte
        log:  /Users/eptmp/Documents/GitHub/seqtte/cscripts/seqtte.log
   log type:  text
- opened on:   2 Dec 2026, 14:00:07
+ opened on:   2 Dec 2026, 14:14:04
 
 . cscript seqtte adofile seqtte
 -------------------------------------------------------------------BEGIN seqtte
@@ -530,33 +530,33 @@ Follow-up by treatment arm (arm 0 / arm 1):
 Fitting PP model...
 
 Logistic regression                                     Number of obs =  2,795
-                                                        Wald chi2(8)  =   9.32
-                                                        Prob > chi2   = 0.3162
-Log pseudolikelihood = -586.45887                       Pseudo R2     = 0.0173
+                                                        Wald chi2(8)  =   9.41
+                                                        Prob > chi2   = 0.3091
+Log pseudolikelihood = -573.91757                       Pseudo R2     = 0.0176
                                    (Std. err. adjusted for 200 clusters in id)
 ------------------------------------------------------------------------------
              |               Robust
        event | Haz. ratio   std. err.      z    P>|z|     [95% conf. interval]
 -------------+----------------------------------------------------------------
 event        |
-   treatment |     .64909   .1864859    -1.50   0.133     .3696168    1.139877
-    followup |   .9295571   .0852592    -0.80   0.426     .7766113    1.112624
+   treatment |   .6491904   .1865482    -1.50   0.133     .3696367    1.140169
+    followup |   .9243204   .0843941    -0.86   0.389     .7728665    1.105454
              |
   c.followup#|
-  c.followup |   1.019559   .0127514     1.55   0.121     .9948708     1.04486
+  c.followup |   1.020441   .0128041     1.61   0.107     .9956513    1.045848
              |
-       trial |   .8926966   .0840625    -1.21   0.228     .7422476    1.073641
+       trial |    .888189   .0849509    -1.24   0.215     .7363633    1.071318
              |
      c.trial#|
-     c.trial |   1.023921   .0121833     1.99   0.047     1.000319    1.048081
+     c.trial |    1.02449   .0123792     2.00   0.045     1.000512    1.049042
              |
-   1.age_grp |   1.650685   .5192156     1.59   0.111     .8910923    3.057778
+   1.age_grp |   1.660722   .5185963     1.62   0.104     .9005149     3.06269
              |
          grp |
-          1  |   1.091255   .4104422     0.23   0.816     .5221228     2.28076
-          2  |   .8762913   .3383648    -0.34   0.732     .4111229    1.867778
+          1  |   1.091784   .4083079     0.23   0.814     .5245687    2.272328
+          2  |   .8769993   .3374737    -0.34   0.733     .4125273    1.864429
              |
-       _cons |    .046721   .0198693    -7.20   0.000     .0203009    .1075247
+       _cons |   .0469322   .0199644    -7.19   0.000     .0203882    .1080345
 ------------------------------------------------------------------------------
 Note: _cons estimates baseline hazard.
 
@@ -1858,7 +1858,7 @@ seqtte_cif stored in memory
 
         name:  seqtte_cif
       format:  live
-     created:  2 Dec 2026 14:00:14
+     created:  2 Dec 2026 14:14:12
       scheme:  s2color8
         size:  4 x 5.5
     dta file:  (none)
@@ -1990,6 +1990,70 @@ expandonly: returning expanded dataset (       5,866 observations); analysis st
 . restore
 
 . 
+. * stabilised weights with identical numerator and denominator models are all 
+> 1
+. preserve
+
+. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age_grp) //
+> /
+>     estimator(pp) wdenominator(age_grp) wnumerator(age_grp) expandonly
+
+Original dataset:        1,930 observations, 7 variables
+Eligible observations:          818 (200 individuals)
+
+Fitting weight models...
+Weight models fitted
+
+Expanding data...
+Expanded dataset:        5,866 observations (person-trial periods)
+Post-censoring dataset:        2,795 observations (non-censored person-trial pe
+> riods)
+
+expandonly: returning expanded dataset (       5,866 observations); analysis st
+> eps skipped
+
+. assert abs(weight - 1) < 1e-10
+
+. restore
+
+. 
+. * stabilised weights are not floored at 1: with a numerator model that differ
+> s
+. * from the denominator model, some per-period weights fall below 1. Trial-ent
+> ry
+. * rows always have a weight of 1.
+. preserve
+
+. gen byte half = mod(floor(id / 3), 2)
+
+. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age_grp) //
+> /
+>     estimator(pp) wdenominator(age_grp half) wnumerator(age_grp) expandonly
+
+Original dataset:        1,930 observations, 8 variables
+Eligible observations:          818 (200 individuals)
+
+Fitting weight models...
+Weight models fitted
+
+Expanding data...
+Expanded dataset:        5,866 observations (person-trial periods)
+Post-censoring dataset:        2,795 observations (non-censored person-trial pe
+> riods)
+
+expandonly: returning expanded dataset (       5,866 observations); analysis st
+> eps skipped
+
+. count if weight < 1 & censored == 0
+  954
+
+. assert r(N) > 0
+
+. assert weight == 1 if followup == 0
+
+. restore
+
+. 
 . * expandonly is incompatible with bootstrap() and plot
 . rcof `"seqtte outcome, id(id) time(time) treatment(treatment) expandonly boot
 > strap(10)"' == 198
@@ -2006,5 +2070,5 @@ end of do-file
       name:  seqtte
        log:  /Users/eptmp/Documents/GitHub/seqtte/cscripts/seqtte.log
   log type:  text
- closed on:   2 Dec 2026, 14:00:14
+ closed on:   2 Dec 2026, 14:14:12
 -------------------------------------------------------------------------------
