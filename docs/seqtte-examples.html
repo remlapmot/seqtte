@@ -367,26 +367,26 @@ Follow-up by treatment arm (arm 0 / arm 1):
 Fitting PP model...
 
 Logistic regression                                     Number of obs = 15,501
-                                                        Wald chi2(6)  =  14.53
-                                                        Prob &gt; chi2   = 0.0243
-Log pseudolikelihood = -2412.6356                       Pseudo R2     = 0.0049
+                                                        Wald chi2(6)  =  12.46
+                                                        Prob &gt; chi2   = 0.0525
+Log pseudolikelihood = -2264.4462                       Pseudo R2     = 0.0044
                                             (Std. err. adjusted for 500 clusters in id)
 ---------------------------------------------------------------------------------------
                       |               Robust
                 event | Haz. ratio   std. err.      z    P&gt;|z|     [95% conf. interval]
 ----------------------+----------------------------------------------------------------
 event                 |
-            treatment |   .7316589   .1520177    -1.50   0.133     .4869153    1.099421
-             followup |   .9901457    .039389    -0.25   0.803     .9158777    1.070436
+            treatment |   .7167998    .149312    -1.60   0.110     .4765292    1.078217
+             followup |   .9941937   .0412844    -0.14   0.888      .916483    1.078494
                       |
-c.followup#c.followup |    .994843   .0057526    -0.89   0.371     .9836317    1.006182
+c.followup#c.followup |   .9953354   .0062101    -0.75   0.454     .9832379    1.007582
                       |
-                trial |   1.027465   .0360536     0.77   0.440     .9591765    1.100616
+                trial |   1.036918   .0388605     0.97   0.333     .9634823     1.11595
                       |
-      c.trial#c.trial |   .9901955   .0049881    -1.96   0.050     .9804672     1.00002
+      c.trial#c.trial |   .9895202   .0052435    -1.99   0.047     .9792963    .9998508
                       |
-                  age |   .9918508   .0096454    -0.84   0.400     .9731251    1.010937
-                _cons |   .0652447   .0319797    -5.57   0.000     .0249648    .1705149
+                  age |   .9923617   .0094262    -0.81   0.420     .9740576     1.01101
+                _cons |   .0625305   .0300462    -5.77   0.000     .0243829    .1603608
 ---------------------------------------------------------------------------------------
 Note: _cons estimates baseline hazard.</code></pre>
 </div>
@@ -420,9 +420,9 @@ Follow-up by treatment arm (arm 0 / arm 1):
   Intervals (nonunique):        21,292 /        2,920
   Individuals (unique):            421 /          367
 
-Running 250 bootstrap replicates...
-
 Fitting ITT model...
+
+Running 250 bootstrap replicates...
 
 Logistic regression                                     Number of obs = 24,212
                                                         Wald chi2(6)  =   8.24

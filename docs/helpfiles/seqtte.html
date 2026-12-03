@@ -45,6 +45,8 @@ BODY{background-color: ffffff;
                                 percentile CI; default 0
       <span class=result>seed(</span><i>#</i><span class=result>)</span>                 random-number seed; default <span class=result>-1</span> (seed not set)
       <span class=result>plot</span>                    plot cumulative incidence curves for each treatment arm
+      <span class=result>nodraw</span>                  create the cumulative incidence plot without displaying it; requires
+                                <span class=result>plot</span>
       <span class=result>survivalmax(</span><i>#</i><span class=result>)</span>          cap the follow-up shown in the cumulative incidence curves; default
                                 is adaptive
       <span class=result>expandonly</span>              return the expanded sequential-trial dataset and skip the analysis
@@ -119,8 +121,10 @@ BODY{background-color: ffffff;
 <br><br>
     <span class=result>wnumerator(</span><i>varlist</i><span class=result>)</span> specifies the covariates for the numerator (stabilization) weight models.
         These should be a subset of <span class=result>wdenominator()</span>, typically restricted to baseline (study-entry)
-        values of covariates.  When omitted, unstabilized weights are used.  Factor-variable
-        notation (e.g. <span class=result>i.group</span>) is allowed.
+        values of covariates.  Because stabilized weights condition on these covariates, they
+        should also be included in <span class=result>covariates()</span> so that they enter the outcome model.  When
+        omitted, unstabilized weights are used.  Factor-variable notation (e.g. <span class=result>i.group</span>) is
+        allowed.
 <br><br>
     <span class=result>truncation(</span><i>#</i><span class=result>)</span> specifies the upper truncation threshold applied to the cumulative IPW weights.
         Default is 25.  Specify <span class=result>truncation(.)</span> to leave the weights untruncated.
@@ -149,6 +153,9 @@ BODY{background-color: ffffff;
         <span class=result>bootstrap()</span> is also specified, pointwise 95% percentile confidence bands are added to the
         curves and to <span class=result>e(cif)</span>.  Line and band colours follow the current graph scheme.  Cannot be
         combined with <span class=result>expandonly</span>.
+<br><br>
+    <span class=result>nodraw</span> creates the cumulative incidence graph (with <span class=result>plot</span>) in memory, named <span class=result>seqtte_cif</span>, without
+        displaying it.  Display it later with <span class=result>graph display seqtte_cif</span>.
 <br><br>
     <span class=result>survivalmax(</span><i>#</i><span class=result>)</span> caps the follow-up time shown in the cumulative incidence curves (with <span class=result>plot</span>).
         The g-computation projects every trial over the follow-up grid, so at long follow-up
@@ -194,27 +201,29 @@ BODY{background-color: ffffff;
 <br><br>
     ITT estimator
 <br><br>
-        <span class=input>. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age)</span>
+        <span class=input>. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age bmi)</span>
 <br><br>
     Unweighted PP estimator (censoring applied, no IPCW weights)
 <br><br>
-        <span class=input>. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age) estimator(pp)</span>
+        <span class=input>. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age bmi) estimator(pp)</span>
 <br><br>
-    PP estimator with unstabilized weights
+    PP estimator with unstabilized weights. Unstabilized weights can be highly variable; in this
+    example they inflate the standard error substantially, which is why stabilized weights are
+    usually preferred.
 <br><br>
-        <span class=input>. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age) estimator(pp)</span>
+        <span class=input>. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age bmi) estimator(pp)</span>
             <span class=result>wdenominator(age bmi)</span>
 <br><br>
     PP estimator with stabilized weights. Note that the numerator model should be a submodel of
     the denominator model; if the same covariates are given to both the models coincide, every
     weight is 1, and the fit is identical to the unweighted per-protocol analysis.
 <br><br>
-        <span class=input>. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age) estimator(pp)</span>
+        <span class=input>. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age bmi) estimator(pp)</span>
             <span class=result>wdenominator(age bmi) wnumerator(age)</span>
 <br><br>
     Cumulative incidence curves by treatment arm
 <br><br>
-        <span class=input>. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age) plot</span>
+        <span class=input>. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age bmi) plot</span>
 <br><br>
 <a name="results"></a><span class=result><u>Stored results</u></span>
 <br><br>
