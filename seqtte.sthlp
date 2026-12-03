@@ -155,6 +155,8 @@ when omitted, censoring is applied without weighting (unweighted PP).
 (stabilization) weight models.
 These should be a subset of {cmd:wdenominator()}, typically restricted to
 baseline (study-entry) values of covariates.
+Because stabilized weights condition on these covariates, they should also be
+included in {cmd:covariates()} so that they enter the outcome model.
 When omitted, unstabilized weights are used.
 {help fvvarlist:Factor-variable notation} (e.g. {cmd:i.group}) is allowed.
 
@@ -257,26 +259,28 @@ covariate ({cmd:age}) and a time-varying confounder ({cmd:bmi}){p_end}
 
 {pstd}ITT estimator{p_end}
 
-{phang2}{cmd:. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age)}{p_end}
+{phang2}{cmd:. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age bmi)}{p_end}
 
 {pstd}Unweighted PP estimator (censoring applied, no IPCW weights){p_end}
 
-{phang2}{cmd:. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age) estimator(pp)}{p_end}
+{phang2}{cmd:. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age bmi) estimator(pp)}{p_end}
 
-{pstd}PP estimator with unstabilized weights{p_end}
+{pstd}PP estimator with unstabilized weights. Unstabilized weights can be
+highly variable; in this example they inflate the standard error substantially,
+which is why stabilized weights are usually preferred.{p_end}
 
-{phang2}{cmd:. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age) estimator(pp) wdenominator(age bmi)}{p_end}
+{phang2}{cmd:. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age bmi) estimator(pp) wdenominator(age bmi)}{p_end}
 
 {pstd}PP estimator with stabilized weights. Note that the numerator model should
 be a submodel of the denominator model; if the same covariates are given to both
 the models coincide, every weight is 1, and the fit is identical to the
 unweighted per-protocol analysis.{p_end}
 
-{phang2}{cmd:. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age) estimator(pp) wdenominator(age bmi) wnumerator(age)}{p_end}
+{phang2}{cmd:. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age bmi) estimator(pp) wdenominator(age bmi) wnumerator(age)}{p_end}
 
 {pstd}Cumulative incidence curves by treatment arm{p_end}
 
-{phang2}{cmd:. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age) plot}{p_end}
+{phang2}{cmd:. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age bmi) plot}{p_end}
 
 {marker results}{...}
 {title:Stored results}
