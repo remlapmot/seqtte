@@ -33,6 +33,7 @@
 {synoptline}
 {syntab:Optional}
 {synopt:{opt covariates(varlist)}}adjustment covariates for the outcome model{p_end}
+{synopt:{opt elig:ible(varname)}}0/1 indicator of meeting eligibility criteria other than treatment history{p_end}
 {synopt:{opt estimator(string)}}{cmd:itt} (default) or {cmd:pp}{p_end}
 {synopt:{opt wdenominator(varlist)}}denominator weight model covariates; if omitted with {cmd:pp}, an unweighted per-protocol analysis is performed{p_end}
 {synopt:{opt wnumerator(varlist)}}numerator weight model covariates; if supplied, stabilized weights are used{p_end}
@@ -84,7 +85,8 @@ The {it:time} variable should take consecutive integer values.
 {pstd}
 {ul:Algorithm.}
 For each eligible person-period (i.e. periods in which the individual has
-not yet received treatment), a trial is initiated.
+not yet received treatment and, if {cmd:eligible()} is specified, meets the
+other eligibility criteria), a trial is initiated.
 The individual is then followed from that trial entry time to the end of
 their observed follow-up.
 Data are expanded so that each person can contribute to multiple trials.
@@ -135,6 +137,18 @@ In the expanded dataset each person-trial record takes covariate
 values from the trial entry period, so both time-fixed and
 time-varying covariates are included at their trial-entry values.
 {help fvvarlist:Factor-variable notation} (e.g. {cmd:i.group}) is allowed.
+
+{phang}
+{opt eligible(varname)} specifies a 0/1 variable that equals 1 in the periods
+in which an individual meets the eligibility criteria other than treatment
+history, for example an age or body mass index range.
+A new trial starts in a period only if the individual has not been treated
+before and {it:varname} equals 1; missing values are treated as 0.
+Periods in which {it:varname} is 0 still contribute follow-up to trials that
+started earlier.
+An {cmd:if} restriction is not a substitute, because it removes the excluded
+periods from follow-up as well as from trial entry.
+When omitted, eligibility depends on treatment history alone.
 
 {phang}
 {opt estimator(string)} specifies the estimator: {cmd:itt} (default)
@@ -291,6 +305,12 @@ the models coincide, every weight is 1, and the fit is identical to the
 unweighted per-protocol analysis.{p_end}
 
 {phang2}{cmd:. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age bmi) estimator(pp) wdenominator(age bmi) wnumerator(age)}{p_end}
+
+{pstd}Restrict trial entry to periods in which BMI is below 30; periods with a
+higher BMI still contribute follow-up to trials that started earlier{p_end}
+
+{phang2}{cmd:. gen byte bmi_ok = bmi < 30}{p_end}
+{phang2}{cmd:. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age bmi) eligible(bmi_ok)}{p_end}
 
 {pstd}Cumulative incidence curves by treatment arm{p_end}
 

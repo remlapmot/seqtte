@@ -7,6 +7,7 @@ program seqtte, eclass
         time(varname numeric) ///
         treatment(varname numeric) ///
         [covariates(varlist fv) ///
+         ELIGible(varname numeric) ///
          ESTIMator(string) ///
          wdenominator(varlist fv) ///
          wnumerator(varlist fv) ///
@@ -86,6 +87,16 @@ program seqtte, eclass
         }
     }
 
+    // eligible(): user's 0/1 indicator of meeting the other eligibility
+    // criteria in each period (missing is treated as not eligible)
+    if "`eligible'" != "" {
+        cap assert inlist(`eligible', 0, 1) | missing(`eligible')
+        if _rc {
+            di as err "eligible() must be a 0/1 variable"
+            exit 450
+        }
+    }
+
     // Capture variable count before tempvars are created
     local k_orig = c(k)
     local seed_set 0
@@ -130,17 +141,30 @@ program seqtte, eclass
     qui replace `evttime' = `time' if `outcome' == 1
     qui by `id': egen double `evttime_max' = max(`evttime')
 
-    // Eligibility: not treated in any earlier period
-    tempvar A_lag eligible
+    // Eligibility: not treated in any earlier period, and (with eligible())
+    // meeting the user's other criteria in the current period. Ineligible
+    // periods still contribute follow-up to trials that started earlier; they
+    // only stop a new trial from starting.
+    tempvar A_lag _elig
     qui by `id': gen byte `A_lag' = `treatment'[_n-1]
-    qui gen byte `eligible' = 1
-    qui replace `eligible' = 0 if `A_lag' == 1
-    qui by `id': replace `eligible' = 0 ///
-        if `eligible'[_n-1] == 0 & `id' == `id'[_n-1]
+    qui gen byte `_elig' = 1
+    qui replace `_elig' = 0 if `A_lag' == 1
+    qui by `id': replace `_elig' = 0 ///
+        if `_elig'[_n-1] == 0 & `id' == `id'[_n-1]
+    if "`eligible'" != "" qui replace `_elig' = 0 if `eligible' != 1
 
-    qui count if `eligible' == 1
+    qui count if `_elig' == 1
     local n_elig = r(N)
-    di as txt "Eligible observations: " %12.0fc `n_elig' " (" `n_indiv' " individuals)"
+    if `n_elig' == 0 {
+        di as err "no eligible trial-entry periods"
+        exit 2000
+    }
+    tempvar _elig_id
+    qui by `id': egen byte `_elig_id' = max(`_elig')
+    qui count if `_elig_id' == 1 & `id' != `id'[_n-1]
+    local n_indiv_elig = r(N)
+    drop `_elig_id'
+    di as txt "Eligible observations: " %12.0fc `n_elig' " (" `n_indiv_elig' " individuals)"
 
     // Trial = calendar time at trial entry
     tempvar trial
@@ -264,7 +288,7 @@ program seqtte, eclass
     tempvar time_in_trial
     qui by `id' `trial': gen long `time_in_trial' = _n
 
-    qui drop if `eligible' == 0
+    qui drop if `_elig' == 0
 
     qui count
     local n_exp = r(N)
