@@ -32,6 +32,8 @@ BODY{background-color: ffffff;
     ----------------------------------------------------------------------------------------------
     Optional
       <span class=result>covariates(</span><i>varlist</i><span class=result>)</span>     adjustment covariates for the outcome model
+      <span class=result><u>elig</u></span><span class=result>ible(</span><i>varname</i><span class=result>)</span>       0/1 indicator of meeting eligibility criteria other than treatment
+                                history
       <span class=result>estimator(</span><i>string</i><span class=result>)</span>       <span class=result>itt</span> (default) or <span class=result>pp</span>
       <span class=result>wdenominator(</span><i>varlist</i><span class=result>)</span>   denominator weight model covariates; if omitted with <span class=result>pp</span>, an
                                 unweighted per-protocol analysis is performed
@@ -49,6 +51,8 @@ BODY{background-color: ffffff;
                                 <span class=result>plot</span>
       <span class=result>survivalmax(</span><i>#</i><span class=result>)</span>          cap the follow-up shown in the cumulative incidence curves; default
                                 is adaptive
+      <span class=result><u>plotint</u></span><span class=result>eraction(</span><i>#</i><span class=result>)</span>      degree (0-3) of the follow-up polynomial interacted with treatment
+                                in the cumulative incidence model; default 1 (linear)
       <span class=result>expandonly</span>              return the expanded sequential-trial dataset and skip the analysis
     ----------------------------------------------------------------------------------------------
 <br><br>
@@ -72,12 +76,13 @@ BODY{background-color: ffffff;
     otherwise.  The <i>time</i> variable should take consecutive integer values.
 <br><br>
     <u>Algorithm.</u>  For each eligible person-period (i.e. periods in which the individual has not yet
-    received treatment), a trial is initiated.  The individual is then followed from that trial
-    entry time to the end of their observed follow-up.  Data are expanded so that each person can
-    contribute to multiple trials.  A pooled logistic regression model is then fitted with
-    quadratic polynomial terms for follow-up time within trial and trial number, with standard
-    errors clustered by individual.  The pooled logistic regression approximates a discrete-time
-    hazard model, so the exponentiated treatment coefficient is reported as a hazard ratio.
+    received treatment and, if <span class=result>eligible()</span> is specified, meets the other eligibility criteria), a
+    trial is initiated.  The individual is then followed from that trial entry time to the end of
+    their observed follow-up.  Data are expanded so that each person can contribute to multiple
+    trials.  A pooled logistic regression model is then fitted with quadratic polynomial terms for
+    follow-up time within trial and trial number, with standard errors clustered by individual.
+    The pooled logistic regression approximates a discrete-time hazard model, so the exponentiated
+    treatment coefficient is reported as a hazard ratio.
 <br><br>
     <u>Weight models (weighted PP only).</u>  When <span class=result>wdenominator()</span> is supplied with <span class=result>estimator(pp)</span>, four
     logistic regression models are fitted on the pre-expansion data, stratified by prior treatment
@@ -108,6 +113,14 @@ BODY{background-color: ffffff;
         dataset each person-trial record takes covariate values from the trial entry period, so
         both time-fixed and time-varying covariates are included at their trial-entry values.
         Factor-variable notation (e.g. <span class=result>i.group</span>) is allowed.
+<br><br>
+    <span class=result>eligible(</span><i>varname</i><span class=result>)</span> specifies a 0/1 variable that equals 1 in the periods in which an individual
+        meets the eligibility criteria other than treatment history, for example an age or body
+        mass index range.  A new trial starts in a period only if the individual has not been
+        treated before and <i>varname</i> equals 1; missing values are treated as 0.  Periods in which
+        <i>varname</i> is 0 still contribute follow-up to trials that started earlier.  An <span class=result>if</span> restriction
+        is not a substitute, because it removes the excluded periods from follow-up as well as
+        from trial entry.  When omitted, eligibility depends on treatment history alone.
 <br><br>
     <span class=result>estimator(</span><i>string</i><span class=result>)</span> specifies the estimator: <span class=result>itt</span> (default) for the intent-to-treat effect, or <span class=result>pp</span>
         for the per-protocol effect.
@@ -146,10 +159,11 @@ BODY{background-color: ffffff;
         <span class=result>selectionrandom</span>.  Default is <span class=result>-1</span>, meaning the seed is not set.
 <br><br>
     <span class=result>plot</span> produces cumulative incidence (1 - survival) curves for each treatment arm by
-        g-computation.  The outcome model is refitted with an additional product term between
+        g-computation.  The outcome model is refitted with additional product terms between
         treatment and follow-up time, so that the treatment effect can vary over follow-up (for
-        weighted PP the refitted model uses the same IPCW weights).  The hazard ratio reported in
-        the regression table still comes from the model without the product term.  When
+        weighted PP the refitted model uses the same IPCW weights).  By default a single product
+        term with linear follow-up time is used; see <span class=result>plotinteraction()</span>.  The hazard ratio reported
+        in the regression table still comes from the model without the product terms.  When
         <span class=result>bootstrap()</span> is also specified, pointwise 95% percentile confidence bands are added to the
         curves and to <span class=result>e(cif)</span>.  Line and band colours follow the current graph scheme.  Cannot be
         combined with <span class=result>expandonly</span>.
@@ -163,6 +177,14 @@ BODY{background-color: ffffff;
         extrapolation.  By default the follow-up is capped at the largest time where at least 10%
         of the baseline trials still contribute observed (uncensored) data (minimum 5 trials);
         specify <span class=result>survivalmax(</span><i>#</i><span class=result>)</span> to set the cap explicitly.
+<br><br>
+    <span class=result>plotinteraction(</span><i>#</i><span class=result>)</span> sets the product terms between treatment and follow-up time in the model
+        used for the cumulative incidence curves (with <span class=result>plot</span>).  <span class=result>plotinteraction(1)</span>, the default,
+        includes a product term with linear follow-up time; <span class=result>plotinteraction(2)</span> adds one with
+        squared follow-up time; and <span class=result>plotinteraction(3)</span> adds one with cubed follow-up time.
+        <span class=result>plotinteraction(0)</span> omits the product terms, so that the curves come from the proportional
+        hazards model used for the reported hazard ratio.  The same specification is used within
+        each bootstrap replicate.
 <br><br>
     <span class=result>expandonly</span> performs the data expansion only and leaves the expanded sequential-trial dataset
         in memory, skipping the outcome model, bootstrap, and cumulative-incidence steps.  The
@@ -221,6 +243,13 @@ BODY{background-color: ffffff;
         <span class=input>. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age bmi) estimator(pp)</span>
             <span class=result>wdenominator(age bmi) wnumerator(age)</span>
 <br><br>
+    Restrict trial entry to periods in which BMI is below 30; periods with a higher BMI still
+    contribute follow-up to trials that started earlier
+<br><br>
+        <span class=input>. gen byte bmi_ok = bmi &lt; 30</span>
+        <span class=input>. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age bmi)</span>
+            <span class=result>eligible(bmi_ok)</span>
+<br><br>
     Cumulative incidence curves by treatment arm
 <br><br>
         <span class=input>. seqtte outcome, id(id) time(time) treatment(treatment) covariates(age bmi) plot</span>
@@ -242,6 +271,8 @@ BODY{background-color: ffffff;
       <span class=result>e(N_nonuniq_arm1)</span>   number of follow-up intervals in arm 1
       <span class=result>e(N_sel)</span>            observations after random selection (if <span class=result>selectionrandom</span>)
       <span class=result>e(selection_sample)</span> control-arm sampling proportion (if <span class=result>selectionrandom</span>)
+      <span class=result>e(plotinteraction)</span>  degree of the treatment by follow-up product terms in the cumulative
+                            incidence model (if <span class=result>plot</span>)
       <span class=result>e(N_boot)</span>           number of successful bootstrap replicates (if <span class=result>bootstrap()</span>)
       <span class=result>e(bs_se)</span>            bootstrap standard error of the log-hazard ratio (if <span class=result>bootstrap()</span>)
       <span class=result>e(bs_ll)</span>            lower bound of the bootstrap 95% percentile CI for the hazard ratio (if
