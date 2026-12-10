@@ -18,6 +18,7 @@ program seqtte, eclass
          PLOT ///
          NODRaw ///
          SURVivalmax(integer -1) ///
+         PLOTINTeraction(integer -1) ///
          expandonly]
 
     local outcome `varlist'
@@ -50,6 +51,19 @@ program seqtte, eclass
     // nodraw only affects the cumulative incidence plot
     if "`nodraw'" != "" & "`plot'" == "" {
         di as err "nodraw requires plot"
+        exit 198
+    }
+
+    // plotinteraction(): degree of the follow-up polynomial interacted with
+    // treatment in the plot (cumulative incidence) model; 0 = none. -1 marks
+    // the option as not specified (default 1, linear).
+    if `plotinteraction' != -1 & "`plot'" == "" {
+        di as err "plotinteraction() requires plot"
+        exit 198
+    }
+    if `plotinteraction' == -1 local plotinteraction 1
+    if !inrange(`plotinteraction', 0, 3) {
+        di as err "plotinteraction() must be 0, 1, 2, or 3"
         exit 198
     }
 
@@ -470,12 +484,18 @@ program seqtte, eclass
     keep `_keep'
 
     // ----- Outcome model specification -----
-    // The plot model adds a treatment x follow-up product term. The reported
+    // The plot model adds treatment x follow-up product terms (linear,
+    // quadratic, cubic as set by plotinteraction(); none if 0). The reported
     // fits use pweights with cluster-robust SEs; the bootstrap replicates only
     // need coefficients, so they use iweights (same coefficients, but pweights
     // force a robust variance calculation) and no cluster().
     local _rhs `treatment' c.`fu_time'##c.`fu_time' c.`trial'##c.`trial' `covariates'
-    local _rhs_plot `_rhs' c.`fu_time'#c.`treatment'
+    local _rhs_plot `_rhs'
+    local _fupow c.`fu_time'
+    forvalues _d = 1/`plotinteraction' {
+        local _rhs_plot `_rhs_plot' `_fupow'#c.`treatment'
+        local _fupow `_fupow'#c.`fu_time'
+    }
     local _if
     if "`estimator'" == "pp" local _if if `censored' == 0
     local _pw
@@ -795,6 +815,7 @@ program seqtte, eclass
     ereturn scalar N_uniq_arm1    = `fu_uniq_1'
     if "`plot'" != "" {
         ereturn matrix cif = `_cif_mat'
+        ereturn scalar plotinteraction = `plotinteraction'
     }
     ereturn local  estimator "`estimator'"
     ereturn local  cmd       "seqtte"

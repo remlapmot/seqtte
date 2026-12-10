@@ -44,6 +44,7 @@
 {synopt:{opt plot}}plot cumulative incidence curves for each treatment arm{p_end}
 {synopt:{opt nodraw}}create the cumulative incidence plot without displaying it; requires {cmd:plot}{p_end}
 {synopt:{opt survivalmax(#)}}cap the follow-up shown in the cumulative incidence curves; default is adaptive{p_end}
+{synopt:{opt plotint:eraction(#)}}degree (0-3) of the follow-up polynomial interacted with treatment in the cumulative incidence model; default 1 (linear){p_end}
 {synopt:{opt expandonly}}return the expanded sequential-trial dataset and skip the analysis{p_end}
 {synoptline}
 
@@ -194,11 +195,13 @@ Default is {cmd:-1}, meaning the seed is not set.
 {phang}
 {opt plot} produces cumulative incidence (1 - survival) curves for each
 treatment arm by g-computation.
-The outcome model is refitted with an additional product term between
+The outcome model is refitted with additional product terms between
 treatment and follow-up time, so that the treatment effect can vary over
 follow-up (for weighted PP the refitted model uses the same IPCW weights).
+By default a single product term with linear follow-up time is used; see
+{opt plotinteraction()}.
 The hazard ratio reported in the regression table still comes from the model
-without the product term.
+without the product terms.
 When {cmd:bootstrap()} is also specified, pointwise 95% percentile confidence
 bands are added to the curves and to {cmd:e(cif)}.
 Line and band colours follow the current graph {help scheme}.
@@ -218,6 +221,17 @@ driven by model extrapolation.
 By default the follow-up is capped at the largest time where at least 10% of
 the baseline trials still contribute observed (uncensored) data (minimum 5
 trials); specify {opt survivalmax(#)} to set the cap explicitly.
+
+{phang}
+{opt plotinteraction(#)} sets the product terms between treatment and
+follow-up time in the model used for the cumulative incidence curves (with
+{cmd:plot}).
+{cmd:plotinteraction(1)}, the default, includes a product term with linear
+follow-up time; {cmd:plotinteraction(2)} adds one with squared follow-up time;
+and {cmd:plotinteraction(3)} adds one with cubed follow-up time.
+{cmd:plotinteraction(0)} omits the product terms, so that the curves come from
+the proportional hazards model used for the reported hazard ratio.
+The same specification is used within each bootstrap replicate.
 
 {phang}
 {opt expandonly} performs the data expansion only and leaves the expanded
@@ -302,6 +316,7 @@ unweighted per-protocol analysis.{p_end}
 {synopt:{cmd:e(N_nonuniq_arm1)}}number of follow-up intervals in arm 1{p_end}
 {synopt:{cmd:e(N_sel)}}observations after random selection (if {cmd:selectionrandom}){p_end}
 {synopt:{cmd:e(selection_sample)}}control-arm sampling proportion (if {cmd:selectionrandom}){p_end}
+{synopt:{cmd:e(plotinteraction)}}degree of the treatment by follow-up product terms in the cumulative incidence model (if {cmd:plot}){p_end}
 {synopt:{cmd:e(N_boot)}}number of successful bootstrap replicates (if {cmd:bootstrap()}){p_end}
 {synopt:{cmd:e(bs_se)}}bootstrap standard error of the log-hazard ratio (if {cmd:bootstrap()}){p_end}
 {synopt:{cmd:e(bs_ll)}}lower bound of the bootstrap 95% percentile CI for the hazard ratio (if {cmd:bootstrap()}){p_end}
