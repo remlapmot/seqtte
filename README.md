@@ -114,6 +114,10 @@ just test
 * Paul Madley-Dowd, University of Bristol, Bristol, UK.
 * Michalis Katsoulis, UCL, London, UK.
 
+## Funding
+
+Tom Palmer and Paul Madley-Dowd received funding from National Institute for Health and Care Research (NIHR) Better Methods, Better Research programme (NIHR510725).
+
 ## References
 
 Hernán MA, Robins JM (2016). Using Big Data to Emulate a Target Trial When a Randomized Trial Is Not Available. *American Journal of Epidemiology* 183(8): 758–764. <https://doi.org/10.1093/aje/kwv254>

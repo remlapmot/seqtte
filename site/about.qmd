@@ -8,3 +8,7 @@ This is the website for the **seqtte** Stata package.
 The GitHub repository is [here](https://github.com/remlapmot/seqtte).
 
 It is maintained by [Tom Palmer](https://remlapmot.github.io/).
+
+## Funding
+
+Tom Palmer and Paul Madley-Dowd received funding from National Institute for Health and Care Research (NIHR) Better Methods, Better Research programme (NIHR510725).

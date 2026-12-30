@@ -8,6 +8,7 @@
 {viewerjumpto "Stored results" "seqtte##results"}{...}
 {viewerjumpto "References" "seqtte##references"}{...}
 {viewerjumpto "Author" "seqtte##author"}{...}
+{viewerjumpto "Funding" "seqtte##funding"}{...}
 {title:Title}
 
 {phang}
@@ -393,4 +394,11 @@ Michalis Katsoulis, UCL, London, UK.
 {phang}
 Please report any bugs or feature requests at
 {browse "https://github.com/remlapmot/seqtte/issues"}.
+{p_end}
+
+{marker funding}{...}
+{title:Funding}
+
+{phang}
+Tom Palmer and Paul Madley-Dowd received funding from National Institute for Health and Care Research (NIHR) Better Methods, Better Research programme (NIHR510725).
 {p_end}
